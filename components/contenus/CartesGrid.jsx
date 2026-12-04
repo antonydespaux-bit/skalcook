@@ -105,13 +105,20 @@ export default function CartesGrid({ c, isMobile, cartes, onDelete, onCreateClic
                     fontSize: '11px', fontWeight: '500', marginTop: '4px', display: 'inline-block'
                   }}>{formatSaison(carte.saison, carte.annee)}</span>
                 )}
+                {Number(carte.nb_couverts) > 1 && (
+                  <span style={{
+                    background: c.fond, color: c.texte,
+                    borderRadius: '20px', padding: '2px 10px', marginLeft: '6px',
+                    fontSize: '11px', fontWeight: '500', marginTop: '4px', display: 'inline-block'
+                  }}>{carte.nb_couverts} couverts</span>
+                )}
               </div>
               {carte.prix_base && (
                 <div style={{
                   background: c.principal, color: c.accent,
                   borderRadius: '8px', padding: '6px 12px', textAlign: 'center', flexShrink: 0
                 }}>
-                  <div style={{ fontSize: '10px', opacity: 0.7 }}>Prix base</div>
+                  <div style={{ fontSize: '10px', opacity: 0.7 }}>{Number(carte.nb_couverts) > 1 ? 'Prix / pers.' : 'Prix base'}</div>
                   <div style={{ fontSize: '15px', fontWeight: '500' }}>{Number(carte.prix_base).toFixed(0)} €</div>
                 </div>
               )}

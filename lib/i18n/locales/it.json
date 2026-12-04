@@ -412,8 +412,8 @@
       "season": "Stagione",
       "year": "Anno",
       "none": "— Nessuna —",
-      "basePriceLabel": "Prezzo base IVA incl. (€)",
-      "basePriceShort": "Prezzo base IVA incl.",
+      "basePriceLabel": "Prezzo base IVA incl. / pers. (€)",
+      "basePriceShort": "Prezzo base IVA incl. / pers.",
       "basePricePlaceholder": "Es: 260",
       "indicativePrice": "Prezzo indicativo ({{seuil}}% ratio):",
       "description": "Descrizione",
@@ -442,7 +442,9 @@
       "sessionExpired": "Sessione scaduta",
       "errorGeneric": "Errore: {{message}}",
       "errorSection": "Errore sezione: {{message}}",
-      "errorItems": "Errore elementi: {{message}}"
+      "errorItems": "Errore elementi: {{message}}",
+      "coversLabel": "Numero di coperti",
+      "coversHint": "Prezzi e costi restano a persona; i totali sono moltiplicati per questo numero."
     },
     "costPrint": {
       "buttonTitle": "Stampa la scheda costi (uso interno)",
@@ -465,7 +467,11 @@
       "supplementsTotal": "Supplementi",
       "printedOn": "Stampato il {{date}}",
       "note": "Piatti a scelta: costo medio considerato. Piatto con supplemento: formula base = piatto incluso, con supplementi = piatto con supplemento. Prezzo IVA escl. = IVA incl. / 1,10. Food cost: verde < {{seuilVert}} %, arancione < {{seuilOrange}} %.",
-      "internal": "Documento interno — non diffondere"
+      "internal": "Documento interno — non diffondere",
+      "covers": "Coperti",
+      "perCover": "Per coperto",
+      "totalFor_one": "Totale per {{count}} coperto",
+      "totalFor_other": "Totale per {{count}} coperti"
     },
     "recap": {
       "materialCost": "Costo materia",
@@ -474,7 +480,12 @@
       "ratioWithSupplement": "Ratio + suppl.",
       "ratio": "Ratio",
       "indicativePriceTTC": "Prezzo indicativo IVA incl.",
-      "basedOn": "Basato su {{seuil}}% ratio"
+      "basedOn": "Basato su {{seuil}}% ratio",
+      "totalFor_one": "Totale per {{count}} coperto",
+      "totalFor_other": "Totale per {{count}} coperti",
+      "materialCostTotal": "Costo materia totale",
+      "priceTotal": "Prezzo totale IVA incl.",
+      "perPerson": "a persona"
     },
     "detail": {
       "backCartes": "← Carte",
@@ -494,7 +505,13 @@
       "or": "o",
       "allergensPresent": "Allergeni presenti",
       "allergensPresentPrint": "Allergeni presenti:",
-      "supplementPrint": "(Suppl. {{val}}€)"
+      "supplementPrint": "(Suppl. {{val}}€)",
+      "covers_one": "{{count}} coperto",
+      "covers_other": "{{count}} coperti",
+      "perPerson": "/ pers.",
+      "printForPeople_one": "Menù per {{count}} persona",
+      "printForPeople_other": "Menù per {{count}} persone",
+      "pricePerPersonPrint": "a persona"
     }
   },
   "choix": {
