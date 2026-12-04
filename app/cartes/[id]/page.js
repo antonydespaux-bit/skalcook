@@ -13,6 +13,7 @@ import ChefLoader from '../../../components/ChefLoader'
 import { Alert , Badge } from '../../../components/ui'
 import { useTranslation } from 'react-i18next'
 import CarteCoutsPrint from '../../../components/CarteCoutsPrint'
+import CarteTotauxCouverts from '../../../components/CarteTotauxCouverts'
 
 const genId = () => crypto.randomUUID()
 
@@ -41,6 +42,7 @@ export default function CarteDetailPage() {
   const [saison, setSaison] = useState('')
   const [annee, setAnnee] = useState(null)
   const [prixBase, setPrixBase] = useState('')
+  const [nbCouverts, setNbCouverts] = useState('1')
   const [description, setDescription] = useState('')
   const [sections, setSections] = useState([])
 
@@ -142,6 +144,7 @@ export default function CarteDetailPage() {
       setAnnee(parsed.annee)
     }
     setPrixBase(data.prix_base ? String(data.prix_base) : '')
+    setNbCouverts(String(data.nb_couverts || 1))
     setDescription(data.description || '')
     const sortedSections = (data.carte_sections || [])
       .sort((a, b) => a.ordre - b.ordre)
@@ -236,6 +239,10 @@ export default function CarteDetailPage() {
     return { coutMatiere, totalSupp, ratio, prixTotal, parSection }
   }
 
+  // Prix et coûts sont par personne ; le nombre de couverts sert aux totaux.
+  const couvertsEdit = Math.max(1, parseInt(nbCouverts, 10) || 1)
+  const couvertsVue = Math.max(1, Number(carte?.nb_couverts) || 1)
+
   const seuilVert = parseFloat(params['seuil_vert_cuisine'] || 28)
   const seuilOrange = parseFloat(params['seuil_orange_cuisine'] || 35)
 
@@ -278,6 +285,7 @@ export default function CarteDetailPage() {
     await supabase.from('cartes').update({
       nom, saison: saison || null, annee: annee || null, description,
       prix_base: prixBase ? parseFloat(prixBase) : null,
+      nb_couverts: couvertsEdit,
       updated_at: new Date().toISOString()
     }).eq('id', params_route.id).eq('client_id', clientId)
 
@@ -454,7 +462,10 @@ export default function CarteDetailPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
                 <div>
                   <div style={{ fontSize: '20px', fontWeight: '500', color: c.texte }}>{carte.nom}</div>
-                  {(carte.saison || carte.annee) && <Badge bg={c.accentClair} color={c.principal} size="sm">{formatSaison(carte.saison, carte.annee)}</Badge>}
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
+                    {(carte.saison || carte.annee) && <Badge bg={c.accentClair} color={c.principal} size="sm">{formatSaison(carte.saison, carte.annee)}</Badge>}
+                    {couvertsVue > 1 && <Badge bg={c.fond} color={c.texte} size="sm">{t('cartes.detail.covers', { count: couvertsVue })}</Badge>}
+                  </div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontSize: '10px', color: c.texteMuted, textTransform: 'uppercase' }}>{vueSupp ? t('cartes.detail.priceWithSupplement') : t('cartes.detail.priceBase')}</div>
@@ -462,6 +473,7 @@ export default function CarteDetailPage() {
                     {vueSupp
                       ? ((Number(carte.prix_base) || 0) + calc.totalSupp).toFixed(0)
                       : (Number(carte.prix_base) || 0).toFixed(0)} &euro;
+                    {couvertsVue > 1 && <span style={{ fontSize: '13px', color: c.texteMuted, marginLeft: '4px' }}>{t('cartes.detail.perPerson')}</span>}
                   </div>
                 </div>
               </div>
@@ -541,6 +553,10 @@ export default function CarteDetailPage() {
                 )
               })()}
             </div>
+            {couvertsVue > 1 && (
+              <CarteTotauxCouverts c={c} t={t} couverts={couvertsVue}
+                coutMatiere={calc.coutMatiere} prixTotal={calc.prixTotal} />
+            )}
           </>
         )}
 
@@ -572,6 +588,11 @@ export default function CarteDetailPage() {
                 <div>
                   <label style={{ fontSize: '12px', color: c.texteMuted, fontWeight: '500', display: 'block', marginBottom: '6px' }}>{t('cartes.form.basePriceShort')}</label>
                   <input type="number" value={prixBase} onChange={e => setPrixBase(e.target.value)} step="0.01" style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: `0.5px solid ${c.bordure}`, fontSize: '14px', outline: 'none', color: c.texte, boxSizing: 'border-box' }} />
+                </div>
+                <div>
+                  <label style={{ fontSize: '12px', color: c.texteMuted, fontWeight: '500', display: 'block', marginBottom: '6px' }}>{t('cartes.form.coversLabel')}</label>
+                  <input type="number" value={nbCouverts} onChange={e => setNbCouverts(e.target.value)} onBlur={() => setNbCouverts(String(couvertsEdit))} min="1" step="1" style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: `0.5px solid ${c.bordure}`, fontSize: '14px', outline: 'none', color: c.texte, boxSizing: 'border-box' }} />
+                  <div style={{ fontSize: '11px', color: c.texteMuted, marginTop: '4px' }}>{t('cartes.form.coversHint')}</div>
                 </div>
                 <div style={{ gridColumn: '1 / -1' }}>
                   <label style={{ fontSize: '12px', color: c.texteMuted, fontWeight: '500', display: 'block', marginBottom: '6px' }}>{t('cartes.form.description')}</label>
@@ -642,6 +663,10 @@ export default function CarteDetailPage() {
                 calcEditFull.ratio && (() => { const s = fcColor(calcEditFull.ratio); return (<div style={{ background: s.bg, borderRadius: '8px', padding: '14px' }}><div style={{ fontSize: '11px', fontWeight: '500', textTransform: 'uppercase', color: s.color }}>{t('cartes.recap.ratio')}</div><div style={{ fontSize: '22px', fontWeight: '500', marginTop: '4px', color: s.color }}>{calcEditFull.ratio} %</div></div>) })()
               )}
             </div>
+            {couvertsEdit > 1 && (
+              <CarteTotauxCouverts c={c} t={t} couverts={couvertsEdit}
+                coutMatiere={calcEditFull.coutMatiere} prixTotal={calcEditFull.prixTotal} />
+            )}
           </>
         )}
       </div>
@@ -650,7 +675,7 @@ export default function CarteDetailPage() {
       {printMode === 'couts' && <CarteCoutsPrint
         carte={carte} calcBase={calcViewBase} calcFull={calcViewFull}
         statutItem={statutItem} nomEtablissement={nomEtablissement} logoUrl={logoUrl}
-        seuilVert={seuilVert} seuilOrange={seuilOrange} t={t}
+        seuilVert={seuilVert} seuilOrange={seuilOrange} t={t} couverts={couvertsVue}
       />}
 
       {/* ── VERSION IMPRESSION ── */}
@@ -666,6 +691,7 @@ export default function CarteDetailPage() {
           <h1 style={{ fontSize: '28px', fontWeight: '400', color: '#2C1810', letterSpacing: '2px', marginBottom: '6px' }}>{carte.nom}</h1>
           {carte.description && <div style={{ fontSize: '12px', color: '#8B7355', fontStyle: 'italic' }}>{carte.description}</div>}
           {(carte.saison || carte.annee) && <div style={{ fontSize: '10px', color: '#8B7355', letterSpacing: '2px', textTransform: 'uppercase', marginTop: '6px' }}>{formatSaison(carte.saison, carte.annee)}</div>}
+          {couvertsVue > 1 && <div style={{ fontSize: '11px', color: '#8B7355', fontStyle: 'italic', marginTop: '6px' }}>{t('cartes.detail.printForPeople', { count: couvertsVue })}</div>}
         </div>
 
         {/* Sections */}
@@ -700,6 +726,7 @@ export default function CarteDetailPage() {
         <div style={{ textAlign: 'center', borderTop: '1px solid #e8e4dc', paddingTop: '20px', marginTop: '8px' }}>
           <div style={{ fontSize: '22px', fontWeight: '400', color: '#2C1810', letterSpacing: '1px' }}>
             {Number(carte.prix_base || 0).toFixed(0)}&euro;
+            {couvertsVue > 1 && <span style={{ fontSize: '12px', color: '#8B7355', fontStyle: 'italic', marginLeft: '6px' }}>{t('cartes.detail.pricePerPersonPrint')}</span>}
           </div>
         </div>
 

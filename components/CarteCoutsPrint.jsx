@@ -8,6 +8,9 @@
 // Les montants viennent du calcul de la page carte (`calculs`) : HT = TTC / 1,10
 // comme le ratio affiché à l'écran, pour que les chiffres imprimés et affichés
 // soient identiques.
+//
+// Montants par couvert ; si la carte est prévue pour plusieurs couverts, une
+// ligne « Total pour N couverts » multiplie prix, coût matière et marge.
 
 const BRUN = '#2C1810'
 const BEIGE = '#8B7355'
@@ -24,7 +27,7 @@ function couleurFc(fc, seuilVert, seuilOrange) {
   return { bg: '#FCEBEB', color: '#A32D2D' }
 }
 
-export default function CarteCoutsPrint({ carte, calcBase, calcFull, statutItem, nomEtablissement, logoUrl, seuilVert, seuilOrange, t }) {
+export default function CarteCoutsPrint({ carte, calcBase, calcFull, statutItem, nomEtablissement, logoUrl, seuilVert, seuilOrange, t, couverts = 1 }) {
   const sections = [...(carte.carte_sections || [])].sort((a, b) => a.ordre - b.ordre)
   const avecSupp = calcFull.totalSupp > 0
   const dateImpression = new Date().toLocaleDateString('fr-FR')
@@ -58,6 +61,7 @@ export default function CarteCoutsPrint({ carte, calcBase, calcFull, statutItem,
           <div style={{ display: 'flex', gap: '16px', fontSize: '11px', color: BEIGE, fontFamily: 'sans-serif', flexWrap: 'wrap' }}>
             <span>{t('cartes.costPrint.priceTTC')} : {eur(carte.prix_base, 0)}</span>
             {avecSupp && <span>{t('cartes.costPrint.supplementsTotal')} : +{eur(calcFull.totalSupp, 0)}</span>}
+            {couverts > 1 && <span>{t('cartes.costPrint.covers')} : {couverts}</span>}
             <span>{t('cartes.costPrint.printedOn', { date: dateImpression })}</span>
           </div>
         </div>
@@ -131,27 +135,37 @@ export default function CarteCoutsPrint({ carte, calcBase, calcFull, statutItem,
 
       {/* Récap financier */}
       {colonnesRecap.map(({ titre, calc }) => {
-        const ht = calc.prixTotal / 1.10
-        const marge = ht - calc.coutMatiere
         const s = couleurFc(calc.ratio, seuilVert, seuilOrange)
-        const cases = [
-          { label: t('cartes.costPrint.priceTTC'), value: calc.prixTotal ? eur(calc.prixTotal) : '—' },
-          { label: t('cartes.costPrint.priceHT'), value: calc.prixTotal ? eur(ht) : '—' },
-          { label: t('cartes.costPrint.materialCost'), value: eur(calc.coutMatiere) },
-          { label: t('cartes.costPrint.foodCost'), value: calc.ratio ? `${calc.ratio} %` : '—', bg: s.bg, color: s.color },
-          { label: t('cartes.costPrint.grossMargin'), value: calc.prixTotal ? eur(marge) : '—' },
-        ]
+        const lignes = [{ sousTitre: couverts > 1 ? t('cartes.costPrint.perCover') : null, n: 1 }]
+        if (couverts > 1) lignes.push({ sousTitre: t('cartes.costPrint.totalFor', { count: couverts }), n: couverts })
         return (
           <div key={titre || 'base'} style={{ marginBottom: '12px', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
             {titre && <div style={{ fontSize: '9px', letterSpacing: '2px', textTransform: 'uppercase', color: BEIGE, fontFamily: 'sans-serif', fontWeight: '600', marginBottom: '6px' }}>{titre}</div>}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '8px' }}>
-              {cases.map(cs => (
-                <div key={cs.label} style={{ border: BORD, borderRadius: '4px', padding: '8px 10px', background: cs.bg || 'white', fontFamily: 'sans-serif' }}>
-                  <div style={{ fontSize: '8px', letterSpacing: '1px', textTransform: 'uppercase', color: cs.color || BEIGE, marginBottom: '4px' }}>{cs.label}</div>
-                  <div style={{ fontSize: '15px', fontWeight: '700', color: cs.color || BRUN }}>{cs.value}</div>
+            {lignes.map(({ sousTitre, n }) => {
+              const prix = calc.prixTotal * n
+              const ht = prix / 1.10
+              const cout = calc.coutMatiere * n
+              const cases = [
+                { label: t('cartes.costPrint.priceTTC'), value: prix ? eur(prix) : '—' },
+                { label: t('cartes.costPrint.priceHT'), value: prix ? eur(ht) : '—' },
+                { label: t('cartes.costPrint.materialCost'), value: eur(cout) },
+                { label: t('cartes.costPrint.foodCost'), value: calc.ratio ? `${calc.ratio} %` : '—', bg: s.bg, color: s.color },
+                { label: t('cartes.costPrint.grossMargin'), value: prix ? eur(ht - cout) : '—' },
+              ]
+              return (
+                <div key={n} style={{ marginBottom: '6px' }}>
+                  {sousTitre && <div style={{ fontSize: '8px', letterSpacing: '1px', textTransform: 'uppercase', color: BEIGE, fontFamily: 'sans-serif', marginBottom: '4px' }}>{sousTitre}</div>}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '8px' }}>
+                    {cases.map(cs => (
+                      <div key={cs.label} style={{ border: BORD, borderRadius: '4px', padding: '8px 10px', background: cs.bg || 'white', fontFamily: 'sans-serif' }}>
+                        <div style={{ fontSize: '8px', letterSpacing: '1px', textTransform: 'uppercase', color: cs.color || BEIGE, marginBottom: '4px' }}>{cs.label}</div>
+                        <div style={{ fontSize: '15px', fontWeight: '700', color: cs.color || BRUN }}>{cs.value}</div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              ))}
-            </div>
+              )
+            })}
           </div>
         )
       })}

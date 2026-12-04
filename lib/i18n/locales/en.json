@@ -412,8 +412,8 @@
       "season": "Season",
       "year": "Year",
       "none": "— None —",
-      "basePriceLabel": "Base price incl. VAT (€)",
-      "basePriceShort": "Base price incl. VAT",
+      "basePriceLabel": "Base price incl. VAT / person (€)",
+      "basePriceShort": "Base price incl. VAT / person",
       "basePricePlaceholder": "E.g. 260",
       "indicativePrice": "Suggested price ({{seuil}}% ratio):",
       "description": "Description",
@@ -442,7 +442,9 @@
       "sessionExpired": "Session expired",
       "errorGeneric": "Error: {{message}}",
       "errorSection": "Section error: {{message}}",
-      "errorItems": "Items error: {{message}}"
+      "errorItems": "Items error: {{message}}",
+      "coversLabel": "Number of covers",
+      "coversHint": "Prices and costs stay per person; totals are multiplied by this number."
     },
     "costPrint": {
       "buttonTitle": "Print the cost sheet (internal use)",
@@ -465,7 +467,11 @@
       "supplementsTotal": "Supplements",
       "printedOn": "Printed on {{date}}",
       "note": "Choice dishes: average cost counted. Dish with supplement: base menu = included dish, with supplements = supplement dish. Price excl. VAT = incl. VAT / 1.10. Food cost: green < {{seuilVert}} %, orange < {{seuilOrange}} %.",
-      "internal": "Internal document — do not distribute"
+      "internal": "Internal document — do not distribute",
+      "covers": "Covers",
+      "perCover": "Per cover",
+      "totalFor_one": "Total for {{count}} cover",
+      "totalFor_other": "Total for {{count}} covers"
     },
     "recap": {
       "materialCost": "Food cost",
@@ -474,7 +480,12 @@
       "ratioWithSupplement": "Ratio + suppl.",
       "ratio": "Ratio",
       "indicativePriceTTC": "Suggested price incl. VAT",
-      "basedOn": "Based on {{seuil}}% ratio"
+      "basedOn": "Based on {{seuil}}% ratio",
+      "totalFor_one": "Total for {{count}} cover",
+      "totalFor_other": "Total for {{count}} covers",
+      "materialCostTotal": "Total food cost",
+      "priceTotal": "Total price incl. VAT",
+      "perPerson": "per person"
     },
     "detail": {
       "backCartes": "← Menus",
@@ -494,7 +505,13 @@
       "or": "or",
       "allergensPresent": "Allergens present",
       "allergensPresentPrint": "Allergens present:",
-      "supplementPrint": "(Suppl. {{val}}€)"
+      "supplementPrint": "(Suppl. {{val}}€)",
+      "covers_one": "{{count}} cover",
+      "covers_other": "{{count}} covers",
+      "perPerson": "/ person",
+      "printForPeople_one": "Menu for {{count}} person",
+      "printForPeople_other": "Menu for {{count}} people",
+      "pricePerPersonPrint": "per person"
     }
   },
   "choix": {

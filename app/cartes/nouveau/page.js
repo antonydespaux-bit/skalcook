@@ -9,6 +9,7 @@ import { log } from '../../../lib/useLog'
 import { SAISONS, getYearsRange } from '../../../lib/saison'
 import BackButton from '../../../components/BackButton'
 import { Alert } from '../../../components/ui'
+import CarteTotauxCouverts from '../../../components/CarteTotauxCouverts'
 import { useTranslation } from 'react-i18next'
 
 const genId = () => crypto.randomUUID()
@@ -21,6 +22,7 @@ export default function NouvelleCarte() {
   const [saison, setSaison] = useState('')
   const [annee, setAnnee] = useState(new Date().getFullYear())
   const [prixBase, setPrixBase] = useState('')
+  const [nbCouverts, setNbCouverts] = useState('1')
   const [description, setDescription] = useState('')
   const [sections, setSections] = useState([{ _id: genId(), titre: '', items: [{ _id: genId(), ficheId: '', description: '', supplement: '', relation: 'et' }] }])
   const [fiches, setFiches] = useState([])
@@ -154,6 +156,9 @@ export default function NouvelleCarte() {
     ? (coutBase / (prix / 1.10) * 100).toFixed(1)
     : null
 
+  // Prix et coûts sont par personne ; les totaux ne servent qu'à l'affichage.
+  const couverts = Math.max(1, parseInt(nbCouverts, 10) || 1)
+
   const seuilVert = parseFloat(params['seuil_vert_cuisine'] || 28)
   const seuilOrange = parseFloat(params['seuil_orange_cuisine'] || 35)
 
@@ -185,6 +190,7 @@ export default function NouvelleCarte() {
       .insert([{
         nom, saison: saison || null, annee: annee || null, description,
         prix_base: prixBase ? parseFloat(prixBase) : null,
+        nb_couverts: couverts,
         client_id: clientId
       }])
       .select()
@@ -329,6 +335,14 @@ export default function NouvelleCarte() {
                   {t('cartes.form.indicativePrice', { seuil: seuilVert })} <strong>{prixIndicatif} &euro;</strong>
                 </div>
               )}
+            </div>
+            <div>
+              <label style={{ fontSize: '12px', color: c.texteMuted, fontWeight: '500', display: 'block', marginBottom: '6px' }}>{t('cartes.form.coversLabel')}</label>
+              <input type="number" value={nbCouverts} onChange={e => setNbCouverts(e.target.value)}
+                onBlur={() => setNbCouverts(String(couverts))} min="1" step="1"
+                style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: `0.5px solid ${c.bordure}`, fontSize: '14px', outline: 'none', color: c.texte, boxSizing: 'border-box' }}
+              />
+              <div style={{ fontSize: '11px', color: c.texteMuted, marginTop: '4px' }}>{t('cartes.form.coversHint')}</div>
             </div>
             <div style={{ gridColumn: '1 / -1' }}>
               <label style={{ fontSize: '12px', color: c.texteMuted, fontWeight: '500', display: 'block', marginBottom: '6px' }}>{t('cartes.form.description')}</label>
@@ -491,6 +505,11 @@ export default function NouvelleCarte() {
             </div>
           )}
         </div>
+
+        {couverts > 1 && (
+          <CarteTotauxCouverts c={c} t={t} couverts={couverts}
+            coutMatiere={coutMatiere} prixTotal={prixTotal} />
+        )}
 
       </div>
     </div>

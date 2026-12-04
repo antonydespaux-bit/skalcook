@@ -412,8 +412,8 @@
       "season": "Saison",
       "year": "Année",
       "none": "— Aucune —",
-      "basePriceLabel": "Prix de base TTC (€)",
-      "basePriceShort": "Prix base TTC",
+      "basePriceLabel": "Prix de base TTC / pers. (€)",
+      "basePriceShort": "Prix base TTC / pers.",
       "basePricePlaceholder": "Ex : 260",
       "indicativePrice": "Prix indicatif ({{seuil}}% Ratio) :",
       "description": "Description",
@@ -442,7 +442,9 @@
       "sessionExpired": "Session expirée",
       "errorGeneric": "Erreur : {{message}}",
       "errorSection": "Erreur section : {{message}}",
-      "errorItems": "Erreur items : {{message}}"
+      "errorItems": "Erreur items : {{message}}",
+      "coversLabel": "Nombre de couverts",
+      "coversHint": "Prix et coûts restent par personne ; les totaux sont multipliés par ce nombre."
     },
     "costPrint": {
       "buttonTitle": "Imprimer la fiche de coûts (usage interne)",
@@ -465,7 +467,11 @@
       "supplementsTotal": "Suppléments",
       "printedOn": "Imprimé le {{date}}",
       "note": "Plats au choix : coût moyen retenu. Plat avec supplément : formule de base = plat inclus, avec suppléments = plat à supplément. Prix HT = TTC / 1,10. Food cost : vert < {{seuilVert}} %, orange < {{seuilOrange}} %.",
-      "internal": "Document interne — ne pas diffuser"
+      "internal": "Document interne — ne pas diffuser",
+      "covers": "Couverts",
+      "perCover": "Par couvert",
+      "totalFor_one": "Total pour {{count}} couvert",
+      "totalFor_other": "Total pour {{count}} couverts"
     },
     "recap": {
       "materialCost": "Coût matière",
@@ -474,7 +480,12 @@
       "ratioWithSupplement": "Ratio + suppl.",
       "ratio": "Ratio",
       "indicativePriceTTC": "Prix indicatif TTC",
-      "basedOn": "Basé sur {{seuil}}% Ratio"
+      "basedOn": "Basé sur {{seuil}}% Ratio",
+      "totalFor_one": "Total pour {{count}} couvert",
+      "totalFor_other": "Total pour {{count}} couverts",
+      "materialCostTotal": "Coût matière total",
+      "priceTotal": "Prix total TTC",
+      "perPerson": "par personne"
     },
     "detail": {
       "backCartes": "← Cartes",
@@ -494,7 +505,13 @@
       "or": "ou",
       "allergensPresent": "Allergènes présents",
       "allergensPresentPrint": "Allergènes présents :",
-      "supplementPrint": "(Suppl. {{val}}€)"
+      "supplementPrint": "(Suppl. {{val}}€)",
+      "covers_one": "{{count}} couvert",
+      "covers_other": "{{count}} couverts",
+      "perPerson": "/ pers.",
+      "printForPeople_one": "Menu pour {{count}} personne",
+      "printForPeople_other": "Menu pour {{count}} personnes",
+      "pricePerPersonPrint": "par personne"
     }
   },
   "choix": {
