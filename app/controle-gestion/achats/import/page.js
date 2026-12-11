@@ -33,6 +33,19 @@ function UniteSelect({ value, onChange, section, style }) {
   )
 }
 
+// ─── Sélecteur de catégorie (article à créer) ───────────────────────────────
+// Vide = « À classer » (catégorie par défaut côté serveur).
+function CategorieSelect({ value, onChange, categories, placeholder, style, title }) {
+  return (
+    <select style={style} value={value || ''} title={title} onChange={e => onChange(e.target.value || null)}>
+      <option value="">{placeholder}</option>
+      {categories.map(cat => (
+        <option key={cat.id} value={cat.id}>{cat.emoji ? `${cat.emoji} ` : ''}{cat.nom}</option>
+      ))}
+    </select>
+  )
+}
+
 // ─── Composant principal ─────────────────────────────────────────────────────
 
 export default function AchatsImportPage() {
@@ -101,6 +114,18 @@ export default function AchatsImportPage() {
   const fournisseursConnus = useFournisseursConnus(clientId)
   const [ingredientsById, setIngredientsById] = useState({})       // id   → { nom, prix_kg, unite }
   const [tvaByIngredient, setTvaByIngredient] = useState({})       // id   → dernier taux_tva utilisé
+  // Catégories d'ingrédients de la section (pour classer les articles créés).
+  const [categories, setCategories] = useState([])
+  const categoriesById = useMemo(
+    () => Object.fromEntries(categories.map(cat => [cat.id, cat])),
+    [categories]
+  )
+  // Choix proposés dans le sélecteur : « À classer » en est exclue, c'est déjà
+  // le choix par défaut (option vide).
+  const categoriesChoix = useMemo(
+    () => categories.filter(cat => normDesig(cat.nom) !== normDesig('À classer')),
+    [categories]
+  )
 
   // Index nom normalisé → ingrédient (recalculé quand ingredientsById change)
   const ingredientsByNorm = useMemo(
@@ -230,6 +255,22 @@ export default function AchatsImportPage() {
   useEffect(() => {
     if (authReady && clientId) loadReconciliation()
   }, [authReady, clientId, loadReconciliation])
+
+  useEffect(() => {
+    if (!authReady || !clientId) return
+    let cancelled = false
+    supabase.from('categories_ingredients')
+      .select('id, nom, emoji')
+      .eq('client_id', clientId)
+      .eq('section', section)
+      .order('ordre')
+      .then(({ data, error: catErr }) => {
+        if (cancelled) return
+        if (catErr) { console.warn('categories load error:', catErr); return }
+        setCategories(data || [])
+      })
+    return () => { cancelled = true }
+  }, [authReady, clientId, section])
 
   // ─── Réconciliation d'une ligne ───────────────────────────────────────────
 
@@ -545,6 +586,7 @@ export default function AchatsImportPage() {
           // Prix de l'achat entier (côté serveur : prix_kg = prix / conditionnement)
           prix_kg: ligne.prix_unitaire_ht || null,
           conditionnement: cond > 0 ? cond : 1,
+          categorie_id: ligne.categorie_id || null,
           section,
         }),
       })
@@ -750,18 +792,25 @@ export default function AchatsImportPage() {
   }
 
   const pad = isMobile ? 16 : 24
+  // Catégorie de l'ingrédient déjà lié à la ligne (affichage seul).
+  const categorieLiee = (l) => {
+    const cat = categoriesById[ingredientsById[l.ingredient_id]?.categorie_id]
+    return cat ? `${cat.emoji ? `${cat.emoji} ` : ''}${cat.nom}` : null
+  }
+
   const inputS = {
     padding: '7px 10px', borderRadius: 8,
     border: `1px solid ${c.bordure}`, background: c.blanc,
     color: c.texte, fontSize: 14, width: '100%', boxSizing: 'border-box',
   }
+  // Marges horizontales serrées : le tableau de saisie a 13 colonnes.
   const th = {
-    padding: isMobile ? '8px 6px' : '10px 12px', textAlign: 'left',
+    padding: isMobile ? '8px 6px' : '10px 6px', textAlign: 'left',
     fontWeight: 600, fontSize: 11, color: c.texteMuted,
     borderBottom: `1px solid ${c.bordure}`, whiteSpace: 'nowrap',
   }
   const td = {
-    padding: isMobile ? '8px 6px' : '10px 12px',
+    padding: isMobile ? '8px 6px' : '10px 6px',
     fontSize: 13, color: c.texte, borderBottom: `1px solid ${c.bordure}`,
     verticalAlign: 'middle',
   }
@@ -1294,21 +1343,22 @@ export default function AchatsImportPage() {
                 {lignes.length > 0 && !useCardLayout && (
                   /* ── Tableau desktop (mode manuel uniquement) ── */
                   <div style={{ overflowX: 'auto' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 950 }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 1150 }}>
                       <thead>
                         <tr style={{ background: c.fond }}>
-                          <th style={{ ...th, width: '30%' }}>{t('cgAchats.import.colDesignation')}</th>
-                          <th style={{ ...th, width: '7%', textAlign: 'right', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.qtyTooltip')}>{t('cgAchats.import.colQty')}</th>
-                          <th style={{ ...th, width: '5%', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.unitTooltip')}>{t('cgAchats.import.colUnit')}</th>
-                          <th style={{ ...th, width: '7%', textAlign: 'right', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.condTooltip')}>{t('cgAchats.import.colCond')}</th>
-                          <th style={{ ...th, width: '9%', textAlign: 'right', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.unitPriceTooltip')}>{t('cgAchats.import.colUnitPrice')}</th>
-                          <th style={{ ...th, width: '6%', textAlign: 'right' }}>{t('cgAchats.import.colDiscount')}</th>
-                          <th style={{ ...th, width: '7%', textAlign: 'right' }}>{t('cgAchats.import.colVat')}</th>
-                          <th style={{ ...th, width: '9%', textAlign: 'right' }}>{t('cgAchats.import.colTotalHt')}</th>
-                          <th style={{ ...th, width: '12%', textAlign: 'center' }}>{t('cgAchats.import.colRecognized')}</th>
-                          <th style={{ ...th, width: '7%', textAlign: 'center' }}>{t('cgAchats.import.colDelta')}</th>
-                          <th style={{ ...th, width: '7%', textAlign: 'center' }}>{t('cgAchats.import.colUpdatePrice')}</th>
-                          <th style={{ ...th, width: '5%' }} />
+                          <th style={{ ...th, width: '24%' }}>{t('cgAchats.import.colDesignation')}</th>
+                          <th style={{ ...th, width: '6%', textAlign: 'right', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.qtyTooltip')}>{t('cgAchats.import.colQty')}</th>
+                          <th style={{ ...th, width: '6%', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.unitTooltip')}>{t('cgAchats.import.colUnit')}</th>
+                          <th style={{ ...th, width: '6%', textAlign: 'right', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.condTooltip')}>{t('cgAchats.import.colCond')}</th>
+                          <th style={{ ...th, width: '7%', textAlign: 'right', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.unitPriceTooltip')}>{t('cgAchats.import.colUnitPrice')}</th>
+                          <th style={{ ...th, width: '5%', textAlign: 'right' }}>{t('cgAchats.import.colDiscount')}</th>
+                          <th style={{ ...th, width: '5%', textAlign: 'right' }}>{t('cgAchats.import.colVat')}</th>
+                          <th style={{ ...th, width: '7%', textAlign: 'right' }}>{t('cgAchats.import.colTotalHt')}</th>
+                          <th style={{ ...th, width: '11%', textAlign: 'center' }}>{t('cgAchats.import.colRecognized')}</th>
+                          <th style={{ ...th, width: '5%', textAlign: 'center' }}>{t('cgAchats.import.colDelta')}</th>
+                          <th style={{ ...th, width: '5%', textAlign: 'center' }}>{t('cgAchats.import.colUpdatePrice')}</th>
+                          <th style={{ ...th, width: '10%', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.categoryTooltip')}>{t('cgAchats.import.colCategory')}</th>
+                          <th style={{ ...th, width: '3%' }} />
                         </tr>
                       </thead>
                       <tbody>
@@ -1327,6 +1377,7 @@ export default function AchatsImportPage() {
                                   onChange={(text) => updateLigne(l._id, 'designation', text)}
                                   onSelect={(ing) => handleSelectFromAutocomplete(l, ing)}
                                   inputStyle={{ ...inputS, fontSize: 13 }}
+                                  style={{ minWidth: 220 }}
                                 />
                                 {l.ingredient_nom && (
                                   <div style={{ fontSize: 11, color: c.texteMuted, marginTop: 2 }}>→ {l.ingredient_nom}</div>
@@ -1334,7 +1385,7 @@ export default function AchatsImportPage() {
                               </td>
                               <td style={{ ...td, textAlign: 'right' }}>
                                 <input
-                                  style={{ ...inputS, textAlign: 'right', width: 70 }}
+                                  style={{ ...inputS, textAlign: 'right', width: 64 }}
                                   type="number" min="0" step="0.001"
                                   value={l.quantite}
                                   onChange={e => updateLigne(l._id, 'quantite', e.target.value)}
@@ -1360,7 +1411,7 @@ export default function AchatsImportPage() {
                               </td>
                               <td style={{ ...td, textAlign: 'right' }}>
                                 <input
-                                  style={{ ...inputS, textAlign: 'right', width: 80 }}
+                                  style={{ ...inputS, textAlign: 'right', width: 76 }}
                                   type="text" inputMode="decimal"
                                   value={l.prix_unitaire_ht ?? ''}
                                   onChange={e => updateLigne(l._id, 'prix_unitaire_ht', e.target.value.replace(',', '.'))}
@@ -1397,6 +1448,16 @@ export default function AchatsImportPage() {
                                       onChange={e => setNewIngNom(e.target.value)}
                                       onKeyDown={e => { if (e.key === 'Enter') handleCreateIngredient(l); if (e.key === 'Escape') closeCreateIng() }}
                                     />
+                                    {l.ingredient_id && (
+                                      <CategorieSelect
+                                        style={{ ...inputS, fontSize: 12, padding: '3px 6px' }}
+                                        value={l.categorie_id}
+                                        categories={categoriesChoix}
+                                        placeholder={t('cgAchats.import.categoryPlaceholder')}
+                                        title={t('cgAchats.import.categoryTooltip')}
+                                        onChange={v => updateLigne(l._id, 'categorie_id', v)}
+                                      />
+                                    )}
                                     <div style={{ display: 'flex', gap: 4 }}>
                                       <button onClick={() => handleCreateIngredient(l)} style={{ flex: 1, padding: '2px 6px', fontSize: 11, background: c.vert, color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer' }}>{t('cgAchats.import.create')}</button>
                                       <button onClick={closeCreateIng} style={{ padding: '2px 6px', fontSize: 11, background: 'transparent', border: `1px solid ${c.bordure}`, borderRadius: 4, cursor: 'pointer' }}>✕</button>
@@ -1473,6 +1534,22 @@ export default function AchatsImportPage() {
                                   style={{ width: 16, height: 16, cursor: l.ingredient_id ? 'pointer' : 'not-allowed' }}
                                 />
                               </td>
+                              <td style={td}>
+                                {l.ingredient_id ? (
+                                  <span style={{ fontSize: 12, color: c.texteMuted }}>
+                                    {categorieLiee(l) || '—'}
+                                  </span>
+                                ) : (
+                                  <CategorieSelect
+                                    style={{ ...inputS, fontSize: 13, minWidth: 120 }}
+                                    value={l.categorie_id}
+                                    categories={categoriesChoix}
+                                    placeholder={t('cgAchats.import.categoryPlaceholder')}
+                                    title={t('cgAchats.import.categoryTooltip')}
+                                    onChange={v => updateLigne(l._id, 'categorie_id', v)}
+                                  />
+                                )}
+                              </td>
                               <td style={{ ...td, textAlign: 'center' }}>
                                 <button
                                   onClick={() => removeLigne(l._id)}
@@ -1523,6 +1600,16 @@ export default function AchatsImportPage() {
                                 onChange={e => setNewIngNom(e.target.value)}
                                 onKeyDown={e => { if (e.key === 'Enter') handleCreateIngredient(l); if (e.key === 'Escape') closeCreateIng() }}
                               />
+                              {l.ingredient_id && (
+                                <CategorieSelect
+                                  style={inputS}
+                                  value={l.categorie_id}
+                                  categories={categoriesChoix}
+                                  placeholder={t('cgAchats.import.categoryPlaceholder')}
+                                  title={t('cgAchats.import.categoryTooltip')}
+                                  onChange={v => updateLigne(l._id, 'categorie_id', v)}
+                                />
+                              )}
                               <div style={{ display: 'flex', gap: 6 }}>
                                 <button onClick={() => handleCreateIngredient(l)} style={{ flex: 1, padding: '6px 10px', background: c.vert, color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: 13 }}>{t('cgAchats.import.create')}</button>
                                 <button onClick={closeCreateIng} style={{ padding: '6px 8px', background: 'transparent', border: `1px solid ${c.bordure}`, borderRadius: 6, cursor: 'pointer', fontSize: 13 }}>✕</button>
@@ -1614,6 +1701,19 @@ export default function AchatsImportPage() {
                                 onChange={e => updateLigne(l._id, 'taux_tva', e.target.value === '' ? null : e.target.value)} />
                             </label>
                           </div>
+                          {/* Catégorie de l'article à créer (lignes non liées) */}
+                          {!l.ingredient_id && (
+                            <label style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 11, color: c.texteMuted, marginBottom: 8 }} title={t('cgAchats.import.categoryTooltip')}>
+                              {t('cgAchats.import.colCategory')}
+                              <CategorieSelect
+                                style={inputS}
+                                value={l.categorie_id}
+                                categories={categoriesChoix}
+                                placeholder={t('cgAchats.import.categoryPlaceholder')}
+                                onChange={v => updateLigne(l._id, 'categorie_id', v)}
+                              />
+                            </label>
+                          )}
                           {/* Ligne 3 : total + delta + actions */}
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

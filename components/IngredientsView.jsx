@@ -67,6 +67,7 @@ export default function IngredientsView({ section = 'cuisine' }) {
   const [vue, setVue] = useState('liste') // 'liste' | 'categories' | 'inflation'
   const [selection, setSelection] = useState([])
   const [supprimant, setSupprimant] = useState(false)
+  const [classant, setClassant] = useState(false)
   const [saving, setSaving] = useState(false)
   const [page, setPage] = useState(1)
 
@@ -276,6 +277,73 @@ export default function IngredientsView({ section = 'cuisine' }) {
       alert(`Erreur lors de la suppression : ${err.message || err.code || 'inconnue'}`)
     } finally { setSupprimant(false) }
   }
+
+  // ── Classement par catégorie ──────────────────────────────────────────────
+  // Met à jour la catégorie d'une liste d'ingrédients, puis l'état local (pas
+  // de rechargement complet : la liste peut compter plusieurs milliers d'articles).
+  const appliquerCategorie = async (ids, categorieId) => {
+    const clientId = await getClientId()
+    // Même découpage que la suppression : un .in() trop long dépasse la
+    // longueur d'URL côté PostgREST.
+    const CHUNK = 500
+    for (let i = 0; i < ids.length; i += CHUNK) {
+      const { error } = await supabase.from(cfg.table)
+        .update({ categorie_id: categorieId })
+        .in('id', ids.slice(i, i + CHUNK))
+        .eq('client_id', clientId)
+      if (error) throw error
+    }
+    const cat = categories.find(x => x.id === categorieId) || null
+    const idSet = new Set(ids)
+    setIngredients(prev => prev.map(i => idSet.has(i.id)
+      ? { ...i, categorie_id: categorieId, categories_ingredients: cat ? { id: cat.id, nom: cat.nom, emoji: cat.emoji } : null }
+      : i))
+    return cat
+  }
+
+  const classerSelection = async (categorieId) => {
+    if (!categorieId || selection.length === 0) return
+    setClassant(true)
+    try {
+      const cat = await appliquerCategorie(selection, categorieId)
+      await log({
+        action: 'MODIFICATION',
+        entite: cfg.logEntite,
+        entite_nom: `${selection.length} ingrédient${selection.length > 1 ? 's' : ''}`,
+        section: cfg.logSection,
+        details: `Classés dans « ${cat?.nom ?? '?'} »`,
+      })
+      setSelection([])
+    } catch (err) {
+      console.error('Classement error:', err)
+      alert(`Erreur lors du classement : ${err.message || err.code || 'inconnue'}`)
+    } finally { setClassant(false) }
+  }
+
+  const classerUn = async (ing, categorieId) => {
+    if (!categorieId) return
+    try {
+      await appliquerCategorie([ing.id], categorieId)
+    } catch (err) {
+      console.error('Classement error:', err)
+      alert(`Erreur lors du classement : ${err.message || err.code || 'inconnue'}`)
+    }
+  }
+
+  // Un article est « à classer » s'il n'a pas de catégorie ou s'il est dans la
+  // catégorie « À classer » (articles créés depuis une facture).
+  const estAClasser = (ing) => !ing.categorie_id
+    || (ing.categories_ingredients?.nom || '').trim().toLowerCase() === 'à classer'
+
+  // Sélecteur de catégorie direct (un choix = enregistré), pour classer vite.
+  const selectClassement = (ing, small = false) => (
+    <select value="" onChange={e => classerUn(ing, e.target.value)}
+      title="Choisir une catégorie (enregistré immédiatement)"
+      style={{ padding: small ? '3px 6px' : '4px 8px', borderRadius: '6px', border: '0.5px solid #FDBA74', fontSize: small ? '11px' : '12px', background: '#FFF7ED', outline: 'none', color: '#9A3412', cursor: 'pointer', maxWidth: '180px' }}>
+      <option value="">{ing.categorie_id ? `${ing.categories_ingredients?.emoji ?? ''} ${ing.categories_ingredients?.nom ?? ''} — classer…` : 'Classer…'}</option>
+      {categories.filter(cat => cat.id !== ing.categorie_id).map(cat => <option key={cat.id} value={cat.id}>{cat.emoji} {cat.nom}</option>)}
+    </select>
+  )
 
   // ── Export Excel ──────────────────────────────────────────────────────────
   // Exporte la liste filtrée (mêmes colonnes que le modèle d'import, pour
@@ -516,6 +584,14 @@ export default function IngredientsView({ section = 'cuisine' }) {
                 {ingredientsFiltres.length}{selection.length > 0 && ` — ${selection.length} sél.`}
               </span>
               <div style={{ marginLeft: 'auto', display: 'flex', gap: '8px' }}>
+                {selection.length > 0 && peutModifier && categories.length > 0 && (
+                  <select value="" disabled={classant} onChange={e => classerSelection(e.target.value)}
+                    title="Ranger tous les ingrédients sélectionnés dans une catégorie"
+                    style={{ padding: '8px 10px', borderRadius: '8px', border: `0.5px solid ${c.accent}`, fontSize: '13px', fontWeight: '500', background: c.accentClair, color: c.accent, outline: 'none', cursor: 'pointer' }}>
+                    <option value="">{classant ? 'Classement…' : `🏷️ Classer (${selection.length}) dans…`}</option>
+                    {categories.map(cat => <option key={cat.id} value={cat.id}>{cat.emoji} {cat.nom}</option>)}
+                  </select>
+                )}
                 {selection.length > 0 && peutModifier && (
                   <button onClick={supprimerSelection} disabled={supprimant} style={{
                     background: '#DC2626', color: 'white', border: 'none',
@@ -663,7 +739,7 @@ export default function IngredientsView({ section = 'cuisine' }) {
                       </div>
                       <div style={{ fontSize: '12px', color: c.texteMuted, marginTop: '2px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                         <span>{ing.prix_kg ? `${Number(ing.prix_kg).toFixed(2)} €` : '—'} / {ing.unite || '—'}</span>
-                        {ing.categories_ingredients && (
+                        {peutModifier && estAClasser(ing) && categories.length > 0 ? selectClassement(ing, true) : ing.categories_ingredients && (
                           <span style={{ background: c.accentClair, color: c.accent, borderRadius: '20px', padding: '1px 8px', fontSize: '11px' }}>
                             {ing.categories_ingredients.emoji} {ing.categories_ingredients.nom}
                           </span>
@@ -720,6 +796,8 @@ export default function IngredientsView({ section = 'cuisine' }) {
                               <option value="">Sans catégorie</option>
                               {categories.map(cat => <option key={cat.id} value={cat.id}>{cat.emoji} {cat.nom}</option>)}
                             </select>
+                          ) : peutModifier && estAClasser(ing) && categories.length > 0 ? (
+                            selectClassement(ing)
                           ) : ing.categories_ingredients ? (
                             <Badge bg={c.accentClair} color={c.accent} size="sm">
                               {ing.categories_ingredients.emoji} {ing.categories_ingredients.nom}

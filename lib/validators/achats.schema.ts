@@ -20,6 +20,9 @@ const ligneFactureSchema = z.object({
   // on retombera sur le taux global de la facture (achats_factures.taux_tva).
   taux_tva:         z.coerce.number().min(0).max(100).nullable().optional(),
   updatePrice:      z.boolean().optional(),
+  // Catégorie choisie pour l'article créé depuis cette ligne (création auto au
+  // save). Ignorée si la ligne est déjà liée à un ingrédient. Absente → « À classer ».
+  categorie_id:     z.string().uuid().nullable().optional(),
 })
 
 export type LigneFacture = z.infer<typeof ligneFactureSchema>
@@ -98,6 +101,8 @@ export const createIngredientSchema = z.object({
   // Conditionnement : nombre d'unités d'utilisation par achat (défaut 1).
   // Ex : poulpe vendu par unité de 10 tentacules → conditionnement = 10.
   conditionnement: z.coerce.number().positive().optional().default(1),
+  // Catégorie de l'article. Absente → « À classer ».
+  categorie_id: z.string().uuid().nullable().optional(),
   section:  sectionSchema,
 })
 
