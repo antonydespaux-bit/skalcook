@@ -734,6 +734,7 @@ async function autoCreateMissingIngredients<T extends {
   unite?: string | null
   conditionnement?: number | null
   prix_unitaire_ht: number | string
+  categorie_id?: string | null
 }>(
   db: SupabaseClient,
   clientId: string,
@@ -769,15 +770,23 @@ async function autoCreateMissingIngredients<T extends {
       idByNorm[norm] = ingByNorm[norm].id
       continue
     }
-    const src = missing.find((l) => normDesignation(l.designation) === norm)
+    // Plusieurs lignes peuvent partager la désignation : on retient de
+    // préférence celle où une catégorie a été choisie.
+    const memes = missing.filter((l) => normDesignation(l.designation) === norm)
+    const src = memes.find((l) => l.categorie_id) ?? memes[0]
     if (src) aCreer.push({ norm, src })
   }
 
   let autoCreatedCount = 0
   if (aCreer.length > 0) {
-    // Catégorie « À classer » résolue seulement si au moins un nouvel article
-    // doit effectivement être créé.
-    const aClasserCatId = await findOrCreateCategorie(db, clientId, section, 'À classer')
+    // Catégorie choisie sur la ligne (vérifiée : même client, même section),
+    // sinon « À classer », résolue seulement si au moins un article en a besoin.
+    const valides = await categoriesValides(db, clientId, section, aCreer.map(({ src }) => src.categorie_id))
+    const catChoisie = (src: T) => (src.categorie_id && valides.has(src.categorie_id) ? src.categorie_id : null)
+    const aClasserCatId = aCreer.some(({ src }) => !catChoisie(src))
+      ? await findOrCreateCategorie(db, clientId, section, 'À classer')
+      : null
+    const categorieDe = (src: T) => catChoisie(src) ?? aClasserCatId
     const defaultUnite = section === 'bar' ? 'cl' : 'kg'
     // Une seule insertion pour tous les nouveaux articles (au lieu d'une
     // recherche + une insertion par ligne). Même ligne que findOrCreateIngredient.
@@ -790,7 +799,7 @@ async function autoCreateMissingIngredients<T extends {
         prix_kg: (Number(src.prix_unitaire_ht) || 0) / cond,
         conditionnement: cond,
         est_sous_fiche: false,
-        categorie_id: aClasserCatId,
+        categorie_id: categorieDe(src),
       }
     })
     // Deux désignations peuvent donner le même nom en majuscules sans avoir la
@@ -822,7 +831,7 @@ async function autoCreateMissingIngredients<T extends {
           src.unite,
           Number(src.prix_unitaire_ht) || 0,
           section,
-          aClasserCatId,
+          categorieDe(src),
           Number(src.conditionnement) > 0 ? Number(src.conditionnement) : 1,
         )
         idByNorm[norm] = ing.id
@@ -837,6 +846,28 @@ async function autoCreateMissingIngredients<T extends {
     return id ? { ...l, ingredient_id: id } : l
   })
   return { lignes, autoCreatedCount }
+}
+
+/**
+ * Parmi les ids de catégorie reçus du navigateur, renvoie ceux qui appartiennent
+ * bien à ce client et à cette section (les autres sont ignorés : on ne range
+ * jamais un article dans la catégorie d'un autre établissement).
+ */
+async function categoriesValides(
+  db: SupabaseClient,
+  clientId: string,
+  section: 'cuisine' | 'bar',
+  ids: Array<string | null | undefined>,
+): Promise<Set<string>> {
+  const uniques = [...new Set(ids.filter((id): id is string => !!id))]
+  if (uniques.length === 0) return new Set()
+  const { data } = await db
+    .from('categories_ingredients')
+    .select('id')
+    .eq('client_id', clientId)
+    .eq('section', section)
+    .in('id', uniques)
+  return new Set(((data ?? []) as Array<{ id: string }>).map((c) => c.id))
 }
 
 /**
@@ -921,7 +952,7 @@ export async function findOrCreateIngredient(
   const nomLike = nomTrim.replace(/[\\%_]/g, '\\$&')
   const { data: matches } = await db
     .from(table)
-    .select('id, nom, unite, prix_kg, conditionnement')
+    .select('id, nom, unite, prix_kg, conditionnement, categorie_id')
     .eq('client_id', clientId)
     .ilike('nom', nomLike)
     .limit(1)
@@ -956,7 +987,7 @@ export async function findOrCreateIngredient(
   const { data: created, error } = await db
     .from(table)
     .insert(insertRow)
-    .select('id, nom, unite, prix_kg, conditionnement')
+    .select('id, nom, unite, prix_kg, conditionnement, categorie_id')
     .single()
 
   if (error) {
@@ -975,8 +1006,14 @@ export async function createIngredient(
   db: SupabaseClient,
   input: CreateIngredientInput
 ) {
-  const { clientId, nom, unite, prix_kg, conditionnement, section } = input
-  return findOrCreateIngredient(db, clientId, nom, unite, prix_kg, section, null, conditionnement)
+  const { clientId, nom, unite, prix_kg, conditionnement, section, categorie_id } = input
+  // Catégorie choisie sur la ligne si elle appartient bien à ce client et à
+  // cette section, sinon « À classer » (jamais « Sans catégorie »).
+  const valides = await categoriesValides(db, clientId, section, [categorie_id])
+  const categorieId = categorie_id && valides.has(categorie_id)
+    ? categorie_id
+    : await findOrCreateCategorie(db, clientId, section, 'À classer')
+  return findOrCreateIngredient(db, clientId, nom, unite, prix_kg, section, categorieId, conditionnement)
 }
 
 export async function getMercuriale(
@@ -1282,7 +1319,7 @@ export async function getReconciliationData(
       .eq('client_id', clientId),
     db
       .from(ingredientTable)
-      .select('id, nom, unite, prix_kg, conditionnement')
+      .select('id, nom, unite, prix_kg, conditionnement, categorie_id')
       .eq('client_id', clientId)
       .eq('est_sous_fiche', false)
       .order('nom'),

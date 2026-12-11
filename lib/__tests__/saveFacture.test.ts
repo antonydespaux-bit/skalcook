@@ -132,6 +132,31 @@ describe('saveFacture', () => {
     expect(tables.transactions_api).toHaveLength(1)
   })
 
+  it('range l’article créé dans la catégorie choisie sur la ligne, sinon dans « À classer »', async () => {
+    const donnees = base()
+    donnees.categories_ingredients.push(
+      { id: 'cat-legumes', client_id: CLIENT, section: 'cuisine', nom: 'Légumes' },
+      // Catégorie d'un autre établissement : doit être ignorée.
+      { id: 'cat-autre', client_id: 'client-2', section: 'cuisine', nom: 'Fruits' },
+    )
+    const { db, journal } = fausseBase(donnees)
+    await saveFacture(db, entree({
+      lignes: [
+        { designation: 'PANAIS BOTTE', ingredient_id: null, quantite: 1, prix_unitaire_ht: 6 },
+        // Même désignation : la catégorie choisie sur l'une des lignes l'emporte.
+        { designation: 'Panais botte', ingredient_id: null, quantite: 1, prix_unitaire_ht: 6, categorie_id: 'cat-legumes' },
+        { designation: 'POMME', ingredient_id: null, quantite: 1, prix_unitaire_ht: 2, categorie_id: 'cat-autre' },
+        { designation: 'NAVET', ingredient_id: null, quantite: 1, prix_unitaire_ht: 2 },
+      ],
+    }), 'user-1')
+
+    const crees = journal.filter((j) => j.table === 'ingredients' && j.op === 'insert').flatMap((j) => j.rows!)
+    const catDe = (nom: string) => crees.find((r) => r.nom === nom)?.categorie_id
+    expect(catDe('PANAIS BOTTE')).toBe('cat-legumes')
+    expect(catDe('POMME')).toBe('cat-1')
+    expect(catDe('NAVET')).toBe('cat-1')
+  })
+
   it("refuse un doublon sans rien écrire", async () => {
     const donnees = base()
     donnees.achats_factures.push({ id: 'old', client_id: CLIENT, numero_facture: 'f-42', deleted_at: null })
