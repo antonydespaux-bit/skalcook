@@ -803,13 +803,14 @@ export default function AchatsImportPage() {
     border: `1px solid ${c.bordure}`, background: c.blanc,
     color: c.texte, fontSize: 14, width: '100%', boxSizing: 'border-box',
   }
+  // Marges horizontales serrées : le tableau de saisie a 13 colonnes.
   const th = {
-    padding: isMobile ? '8px 6px' : '10px 12px', textAlign: 'left',
+    padding: isMobile ? '8px 6px' : '10px 6px', textAlign: 'left',
     fontWeight: 600, fontSize: 11, color: c.texteMuted,
     borderBottom: `1px solid ${c.bordure}`, whiteSpace: 'nowrap',
   }
   const td = {
-    padding: isMobile ? '8px 6px' : '10px 12px',
+    padding: isMobile ? '8px 6px' : '10px 6px',
     fontSize: 13, color: c.texte, borderBottom: `1px solid ${c.bordure}`,
     verticalAlign: 'middle',
   }
@@ -1342,22 +1343,22 @@ export default function AchatsImportPage() {
                 {lignes.length > 0 && !useCardLayout && (
                   /* ── Tableau desktop (mode manuel uniquement) ── */
                   <div style={{ overflowX: 'auto' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 1100 }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 1150 }}>
                       <thead>
                         <tr style={{ background: c.fond }}>
-                          <th style={{ ...th, width: '30%' }}>{t('cgAchats.import.colDesignation')}</th>
-                          <th style={{ ...th, width: '7%', textAlign: 'right', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.qtyTooltip')}>{t('cgAchats.import.colQty')}</th>
-                          <th style={{ ...th, width: '5%', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.unitTooltip')}>{t('cgAchats.import.colUnit')}</th>
-                          <th style={{ ...th, width: '7%', textAlign: 'right', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.condTooltip')}>{t('cgAchats.import.colCond')}</th>
-                          <th style={{ ...th, width: '9%', textAlign: 'right', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.unitPriceTooltip')}>{t('cgAchats.import.colUnitPrice')}</th>
-                          <th style={{ ...th, width: '6%', textAlign: 'right' }}>{t('cgAchats.import.colDiscount')}</th>
-                          <th style={{ ...th, width: '7%', textAlign: 'right' }}>{t('cgAchats.import.colVat')}</th>
-                          <th style={{ ...th, width: '9%', textAlign: 'right' }}>{t('cgAchats.import.colTotalHt')}</th>
-                          <th style={{ ...th, width: '12%', textAlign: 'center' }}>{t('cgAchats.import.colRecognized')}</th>
-                          <th style={{ ...th, width: '7%', textAlign: 'center' }}>{t('cgAchats.import.colDelta')}</th>
-                          <th style={{ ...th, width: '7%', textAlign: 'center' }}>{t('cgAchats.import.colUpdatePrice')}</th>
-                          <th style={{ ...th, width: '12%', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.categoryTooltip')}>{t('cgAchats.import.colCategory')}</th>
-                          <th style={{ ...th, width: '5%' }} />
+                          <th style={{ ...th, width: '24%' }}>{t('cgAchats.import.colDesignation')}</th>
+                          <th style={{ ...th, width: '6%', textAlign: 'right', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.qtyTooltip')}>{t('cgAchats.import.colQty')}</th>
+                          <th style={{ ...th, width: '6%', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.unitTooltip')}>{t('cgAchats.import.colUnit')}</th>
+                          <th style={{ ...th, width: '6%', textAlign: 'right', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.condTooltip')}>{t('cgAchats.import.colCond')}</th>
+                          <th style={{ ...th, width: '7%', textAlign: 'right', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.unitPriceTooltip')}>{t('cgAchats.import.colUnitPrice')}</th>
+                          <th style={{ ...th, width: '5%', textAlign: 'right' }}>{t('cgAchats.import.colDiscount')}</th>
+                          <th style={{ ...th, width: '5%', textAlign: 'right' }}>{t('cgAchats.import.colVat')}</th>
+                          <th style={{ ...th, width: '7%', textAlign: 'right' }}>{t('cgAchats.import.colTotalHt')}</th>
+                          <th style={{ ...th, width: '11%', textAlign: 'center' }}>{t('cgAchats.import.colRecognized')}</th>
+                          <th style={{ ...th, width: '5%', textAlign: 'center' }}>{t('cgAchats.import.colDelta')}</th>
+                          <th style={{ ...th, width: '5%', textAlign: 'center' }}>{t('cgAchats.import.colUpdatePrice')}</th>
+                          <th style={{ ...th, width: '10%', cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }} title={t('cgAchats.import.categoryTooltip')}>{t('cgAchats.import.colCategory')}</th>
+                          <th style={{ ...th, width: '3%' }} />
                         </tr>
                       </thead>
                       <tbody>
@@ -1376,6 +1377,7 @@ export default function AchatsImportPage() {
                                   onChange={(text) => updateLigne(l._id, 'designation', text)}
                                   onSelect={(ing) => handleSelectFromAutocomplete(l, ing)}
                                   inputStyle={{ ...inputS, fontSize: 13 }}
+                                  style={{ minWidth: 220 }}
                                 />
                                 {l.ingredient_nom && (
                                   <div style={{ fontSize: 11, color: c.texteMuted, marginTop: 2 }}>→ {l.ingredient_nom}</div>
@@ -1383,7 +1385,7 @@ export default function AchatsImportPage() {
                               </td>
                               <td style={{ ...td, textAlign: 'right' }}>
                                 <input
-                                  style={{ ...inputS, textAlign: 'right', width: 70 }}
+                                  style={{ ...inputS, textAlign: 'right', width: 64 }}
                                   type="number" min="0" step="0.001"
                                   value={l.quantite}
                                   onChange={e => updateLigne(l._id, 'quantite', e.target.value)}
@@ -1409,7 +1411,7 @@ export default function AchatsImportPage() {
                               </td>
                               <td style={{ ...td, textAlign: 'right' }}>
                                 <input
-                                  style={{ ...inputS, textAlign: 'right', width: 80 }}
+                                  style={{ ...inputS, textAlign: 'right', width: 76 }}
                                   type="text" inputMode="decimal"
                                   value={l.prix_unitaire_ht ?? ''}
                                   onChange={e => updateLigne(l._id, 'prix_unitaire_ht', e.target.value.replace(',', '.'))}
@@ -1539,7 +1541,7 @@ export default function AchatsImportPage() {
                                   </span>
                                 ) : (
                                   <CategorieSelect
-                                    style={{ ...inputS, fontSize: 13, minWidth: 130 }}
+                                    style={{ ...inputS, fontSize: 13, minWidth: 120 }}
                                     value={l.categorie_id}
                                     categories={categoriesChoix}
                                     placeholder={t('cgAchats.import.categoryPlaceholder')}

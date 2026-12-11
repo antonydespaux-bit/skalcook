@@ -6,6 +6,7 @@ import { useTheme } from '../lib/useTheme'
 const MAX_LIST_HEIGHT = 240
 const MARGIN = 4
 const VIEWPORT_PADDING = 8
+const MIN_LIST_WIDTH = 260
 
 /**
  * Champ de saisie de désignation pour ligne de facture, avec autocomplétion
@@ -55,9 +56,13 @@ export default function IngredientAutocomplete({
     const spaceAbove = rect.top - VIEWPORT_PADDING
     const flipAbove = spaceBelow < 120 && spaceAbove > spaceBelow
     const maxHeight = Math.max(80, Math.min(MAX_LIST_HEIGHT, flipAbove ? spaceAbove : spaceBelow))
+    // Liste au moins aussi large qu'un nom d'ingrédient courant, même si le
+    // champ est étroit (tableau de saisie facture), sans sortir de l'écran.
+    const width = Math.min(Math.max(rect.width, MIN_LIST_WIDTH), window.innerWidth - 2 * VIEWPORT_PADDING)
+    const left = Math.max(VIEWPORT_PADDING, Math.min(rect.left, window.innerWidth - VIEWPORT_PADDING - width))
     return {
-      left: rect.left,
-      width: rect.width,
+      left,
+      width,
       top: flipAbove ? null : rect.bottom + MARGIN,
       bottom: flipAbove ? window.innerHeight - rect.top + MARGIN : null,
       maxHeight,
